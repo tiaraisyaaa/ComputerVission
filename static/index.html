@@ -1,0 +1,1349 @@
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Smart Vision Assistant</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 16px;
+}
+
+.container {
+    max-width: 650px;
+    margin: auto;
+    background: white;
+    padding: 22px;
+    border-radius: 18px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+}
+
+header {
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+header h1 {
+    color: #0f766e;
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.camera-stage {
+    position: relative;
+    width: 100%;
+    background: #0f172a;
+    border-radius: 14px;
+    overflow: hidden;
+    min-height: 230px;
+}
+
+video {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+#overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    gap: 10px;
+}
+
+.camera-icon {
+    font-size: 45px;
+}
+
+.status {
+    margin: 14px 0;
+    padding: 13px;
+    background: #ecfdf5;
+    color: #047857;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+button {
+    padding: 14px 8px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#startBtn {
+    background: #0f766e;
+    color: white;
+}
+
+#stopBtn {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+#voiceBtn {
+    grid-column: span 2;
+    background: #2563eb;
+    color: white;
+}
+
+.result-section {
+    margin-top: 24px;
+}
+
+.result-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 13px;
+    margin-bottom: 10px;
+}
+
+.result-name {
+    font-weight: bold;
+    color: #0f766e;
+    margin-bottom: 6px;
+}
+
+.result-info {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.empty-result {
+    color: #64748b;
+    text-align: center;
+    padding: 20px;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.summary-card {
+    background: #f0fdfa;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.summary-card p {
+    color: #64748b;
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+.summary-card h2 {
+    color: #0f766e;
+    font-size: 22px;
+}
+
+.footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 25px;
+}
+
+@media(max-width: 400px) {
+
+    .container {
+        padding: 15px;
+    }
+
+    header h1 {
+        font-size: 22px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+
+        <h1>Smart Vision Assistant</h1>
+
+        <p>
+            Sistem deteksi hambatan dan estimasi jarak
+            berbasis Artificial Intelligence untuk
+            membantu penyandang tunanetra.
+        </p>
+
+    </header>
+
+    <p class="section-title">
+        Kamera Lingkungan
+    </p>
+
+    <div class="camera-stage">
+
+        <div class="placeholder" id="placeholder">
+
+            <div class="camera-icon">📷</div>
+
+            <p>Kamera belum diaktifkan</p>
+
+        </div>
+
+        <video id="camera"
+               autoplay
+               playsinline
+               muted
+               hidden>
+        </video>
+
+        <canvas id="overlay" hidden></canvas>
+
+    </div>
+
+    <div class="status" id="status">
+        Menunggu kamera...
+    </div>
+
+    <div class="buttons">
+
+        <button id="startBtn"
+                onclick="startCamera()">
+            MULAI SISTEM
+        </button>
+
+        <button id="stopBtn"
+                onclick="stopCamera()"
+                disabled>
+            BERHENTI
+        </button>
+
+        <button id="voiceBtn"
+                onclick="toggleVoice()">
+            AKTIFKAN SUARA
+        </button>
+
+    </div>
+
+    <div class="summary">
+
+        <div class="summary-card">
+
+            <p>Objek terdeteksi</p>
+
+            <h2 id="objectCount">0</h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <p>Waktu pemrosesan</p>
+
+            <h2 id="processingTime">-</h2>
+
+        </div>
+
+    </div>
+
+    <div class="result-section">
+
+        <p class="section-title">
+            Hasil Deteksi AI
+        </p>
+
+        <div id="results">
+
+            <div class="empty-result">
+                Belum ada objek yang dianalisis.
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Smart Vision Assistant | YOLO + MDE
+    </div>
+
+</div>
+
+
+<script>
+
+// ==========================================
+// 1. ELEMEN WEBSITE
+// ==========================================
+
+const video = document.getElementById("camera");
+
+const overlay = document.getElementById("overlay");
+
+const ctx = overlay.getContext("2d");
+
+const placeholder = document.getElementById("placeholder");
+
+const statusText = document.getElementById("status");
+
+const startBtn = document.getElementById("startBtn");
+
+const stopBtn = document.getElementById("stopBtn");
+
+const voiceBtn = document.getElementById("voiceBtn");
+
+const resultsContainer = document.getElementById("results");
+
+const objectCount = document.getElementById("objectCount");
+
+const processingTime = document.getElementById("processingTime");
+
+
+// ==========================================
+// 2. VARIABEL SISTEM
+// ==========================================
+
+let cameraStream = null;
+
+let running = false;
+
+let activeController = null;
+
+let voiceEnabled = false;
+
+let audioContext = null;
+
+let currentSource = null;
+
+let audioPlaying = false;
+
+let lastSpokenKey = null;
+
+let lastSpokenTime = 0;
+
+
+// ==========================================
+// 3. KONFIGURASI DETEKSI HAMBATAN
+// ==========================================
+
+// Hanya kelas berikut yang dapat
+// menghasilkan peringatan suara.
+
+const OBSTACLE_CLASSES = new Set([
+
+    // Manusia
+    "person",
+
+    // Kendaraan
+    "bicycle",
+    "car",
+    "motorcycle",
+    "bus",
+    "truck",
+    "train",
+
+    // Hambatan indoor
+    "chair",
+    "couch",
+    "bed",
+    "dining table",
+    "toilet",
+    "refrigerator",
+
+    // Hambatan outdoor
+    "bench",
+    "fire hydrant",
+    "stop sign",
+    "parking meter",
+    "traffic light",
+
+    // Objek berukuran besar
+    "suitcase",
+    "potted plant"
+
+]);
+
+// Ukuran minimal bounding box
+// dibandingkan dengan luas gambar.
+
+const MIN_OBSTACLE_AREA_RATIO = 0.01;
+
+// Jarak maksimal untuk peringatan suara.
+
+const ALERT_DISTANCE_M = 3.0;
+
+// Jeda minimal untuk objek yang sama.
+
+const VOICE_COOLDOWN_MS = 10000;
+
+// Terjemahan tambahan untuk suara
+// dan tampilan bahasa Indonesia.
+
+const OBSTACLE_LABELS = {
+
+    "person": "orang",
+    "bicycle": "sepeda",
+    "car": "mobil",
+    "motorcycle": "sepeda motor",
+    "bus": "bus",
+    "truck": "truk",
+    "train": "kereta",
+    "chair": "kursi",
+    "couch": "sofa",
+    "bed": "tempat tidur",
+    "dining table": "meja",
+    "toilet": "toilet",
+    "refrigerator": "lemari es",
+    "bench": "bangku",
+    "fire hydrant": "hidran",
+    "stop sign": "rambu berhenti",
+    "parking meter": "meter parkir",
+    "traffic light": "lampu lalu lintas",
+    "suitcase": "koper",
+    "potted plant": "tanaman dalam pot"
+
+};
+
+
+// ==========================================
+// 4. FUNGSI JEDA
+// ==========================================
+
+function delay(ms) {
+
+    return new Promise(
+        resolve => setTimeout(resolve, ms)
+    );
+
+}
+
+
+// ==========================================
+// 5. MEMBUKA KAMERA HP
+// ==========================================
+
+async function startCamera() {
+
+    try {
+
+        if (!window.isSecureContext) {
+
+            throw new Error(
+                "Kamera membutuhkan koneksi HTTPS."
+            );
+
+        }
+
+        statusText.innerText =
+            "Meminta izin kamera...";
+
+        cameraStream =
+            await navigator.mediaDevices.getUserMedia({
+
+                video: {
+
+                    facingMode: {
+                        ideal: "environment"
+                    },
+
+                    width: {
+                        ideal: 1280
+                    },
+
+                    height: {
+                        ideal: 720
+                    }
+
+                },
+
+                audio: false
+
+            });
+
+        video.srcObject = cameraStream;
+
+        await video.play();
+
+        video.hidden = false;
+
+        placeholder.hidden = true;
+
+        overlay.hidden = false;
+
+        running = true;
+
+        startBtn.disabled = true;
+
+        stopBtn.disabled = false;
+
+        statusText.innerText =
+            "Kamera aktif. Menghubungkan AI...";
+
+        processCameraFrames();
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        statusText.innerText =
+            "Gagal membuka kamera: " + error.message;
+
+    }
+
+}
+
+
+// ==========================================
+// 6. MENGAMBIL GAMBAR KAMERA
+// ==========================================
+
+async function captureFrame() {
+
+    const width = video.videoWidth;
+
+    const height = video.videoHeight;
+
+    if (!width || !height) {
+        return null;
+    }
+
+    // Membatasi sisi terpanjang menjadi 640 piksel.
+
+    const scale = Math.min(
+        1,
+        640 / Math.max(width, height)
+    );
+
+    const targetWidth = Math.round(width * scale);
+
+    const targetHeight = Math.round(height * scale);
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = targetWidth;
+
+    canvas.height = targetHeight;
+
+    const context = canvas.getContext("2d");
+
+    context.drawImage(
+        video,
+        0,
+        0,
+        targetWidth,
+        targetHeight
+    );
+
+    return new Promise(resolve => {
+
+        canvas.toBlob(
+
+            blob => resolve({
+
+                blob: blob,
+
+                width: targetWidth,
+
+                height: targetHeight
+
+            }),
+
+            "image/jpeg",
+
+            0.70
+
+        );
+
+    });
+
+}
+
+
+// ==========================================
+// 7. MENGIRIM GAMBAR KE BACKEND
+// ==========================================
+
+async function processCameraFrames() {
+
+    while (running) {
+
+        try {
+
+            const captured = await captureFrame();
+
+            if (!running) break;
+
+            if (!captured || !captured.blob) {
+
+                await delay(500);
+
+                continue;
+
+            }
+
+            const formData = new FormData();
+
+            formData.append(
+                "file",
+                captured.blob,
+                "camera.jpg"
+            );
+
+            statusText.innerText =
+                "Gambar sedang diproses AI...";
+
+            const controller = new AbortController();
+
+            activeController = controller;
+
+            let response;
+
+            try {
+
+                response = await fetch(
+                    "/api/detect",
+                    {
+
+                        method: "POST",
+
+                        body: formData,
+
+                        signal: controller.signal
+
+                    }
+                );
+
+            }
+
+            finally {
+
+                if (activeController === controller) {
+
+                    activeController = null;
+
+                }
+
+            }
+
+            if (!response.ok) {
+
+                const errorText = await response.text();
+
+                throw new Error(errorText);
+
+            }
+
+            const data = await response.json();
+
+            if (!running) break;
+
+            // Menampilkan semua objek terdeteksi.
+
+            displayResults(data);
+
+            statusText.innerText =
+                "AI aktif. Deteksi berhasil.";
+
+            // Suara hanya untuk hambatan terpilih.
+
+            announceNearest(
+                data.detections,
+                data.image_width,
+                data.image_height
+            );
+
+        }
+
+        catch (error) {
+
+            if (error.name === "AbortError") {
+                break;
+            }
+
+            console.error(error);
+
+            statusText.innerText =
+                "Kesalahan AI: " + error.message;
+
+            await delay(1500);
+
+        }
+
+        // Menghindari pengiriman permintaan bertumpuk.
+
+        await delay(300);
+
+    }
+
+}
+
+
+// ==========================================
+// 8. MENAMPILKAN SEMUA HASIL DETEKSI
+// ==========================================
+
+function displayResults(data) {
+
+    objectCount.innerText =
+        data.object_count;
+
+    processingTime.innerText =
+        (
+            data.processing_time_ms / 1000
+        ).toFixed(2) + " s";
+
+    const width = data.image_width;
+
+    const height = data.image_height;
+
+    overlay.width = width;
+
+    overlay.height = height;
+
+    ctx.clearRect(
+        0,
+        0,
+        width,
+        height
+    );
+
+    resultsContainer.innerHTML = "";
+
+    if (!data.detections.length) {
+
+        resultsContainer.innerHTML = `
+            <div class="empty-result">
+                Tidak ada objek terdeteksi.
+            </div>
+        `;
+
+        return;
+
+    }
+
+    // Seluruh objek tetap ditampilkan,
+    // termasuk botol, laptop, dan benda kecil.
+
+    data.detections.forEach(item => {
+
+        const [x1, y1, x2, y2] = item.bbox;
+
+        const displayName =
+            OBSTACLE_LABELS[item.class_name] ||
+            item.name;
+
+        // Bounding box
+
+        ctx.strokeStyle = "#00ff80";
+
+        ctx.lineWidth = 3;
+
+        ctx.strokeRect(
+            x1,
+            y1,
+            x2 - x1,
+            y2 - y1
+        );
+
+        // Label objek
+
+        const label =
+            `${displayName}: ${item.distance.toFixed(2)} m`;
+
+        ctx.font = "bold 14px Arial";
+
+        const textWidth =
+            ctx.measureText(label).width;
+
+        const labelY = Math.max(
+            y1 - 25,
+            20
+        );
+
+        ctx.fillStyle = "#00a86b";
+
+        ctx.fillRect(
+            x1,
+            labelY,
+            textWidth + 12,
+            23
+        );
+
+        ctx.fillStyle = "#ffffff";
+
+        ctx.fillText(
+            label,
+            x1 + 6,
+            labelY + 16
+        );
+
+        // Kartu hasil
+
+        const card = document.createElement("div");
+
+        card.className = "result-card";
+
+        const name = document.createElement("div");
+
+        name.className = "result-name";
+
+        name.textContent = displayName;
+
+        const info = document.createElement("div");
+
+        info.className = "result-info";
+
+        info.textContent =
+            `Confidence: ${(item.confidence * 100).toFixed(1)}% | ` +
+            `Estimasi kedalaman: ${item.distance.toFixed(3)} meter`;
+
+        card.appendChild(name);
+
+        card.appendChild(info);
+
+        resultsContainer.appendChild(card);
+
+    });
+
+}
+
+
+// ==========================================
+// 9. VOICE ASSISTANT EDGE TTS INDONESIA
+// ==========================================
+
+async function speakIndonesian(message) {
+
+    if (!voiceEnabled || audioPlaying) {
+        return;
+    }
+
+    audioPlaying = true;
+
+    let sourceStarted = false;
+
+    try {
+
+        statusText.innerText =
+            "Membuat suara bahasa Indonesia...";
+
+        // Mengambil audio dari backend Edge TTS.
+
+        const response = await fetch(
+            "/api/speak",
+            {
+
+                method: "POST",
+
+                headers: {
+
+                    "Content-Type": "application/json"
+
+                },
+
+                body: JSON.stringify({
+
+                    text: message
+
+                })
+
+            }
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Gagal menghasilkan suara Indonesia."
+            );
+
+        }
+
+        const audioData = await response.arrayBuffer();
+
+        if (!voiceEnabled) return;
+
+        await audioContext.resume();
+
+        const audioBuffer =
+            await audioContext.decodeAudioData(audioData);
+
+        if (!voiceEnabled) return;
+
+        const source =
+            audioContext.createBufferSource();
+
+        source.buffer = audioBuffer;
+
+        source.connect(audioContext.destination);
+
+        currentSource = source;
+
+        source.onended = () => {
+
+            if (currentSource === source) {
+
+                currentSource = null;
+
+            }
+
+            audioPlaying = false;
+
+        };
+
+        source.start(0);
+
+        sourceStarted = true;
+
+        statusText.innerText =
+            "Voice Assistant aktif.";
+
+    }
+
+    catch (error) {
+
+        console.error("Voice error:", error);
+
+        statusText.innerText =
+            "Suara gagal diputar: " + error.message;
+
+    }
+
+    finally {
+
+        if (!sourceStarted) {
+
+            audioPlaying = false;
+
+        }
+
+    }
+
+}
+
+
+// ==========================================
+// 10. MENGAKTIFKAN DAN MEMATIKAN SUARA
+// ==========================================
+
+async function toggleVoice() {
+
+    if (!voiceEnabled) {
+
+        try {
+
+            const AudioContextClass =
+                window.AudioContext ||
+                window.webkitAudioContext;
+
+            if (!AudioContextClass) {
+
+                throw new Error(
+                    "Browser tidak mendukung pemutaran audio."
+                );
+
+            }
+
+            if (!audioContext) {
+
+                audioContext =
+                    new AudioContextClass();
+
+            }
+
+            await audioContext.resume();
+
+            voiceEnabled = true;
+
+            voiceBtn.innerText =
+                "MATIKAN SUARA";
+
+            await speakIndonesian(
+                "Smart Vision Assistant aktif. Sistem siap mendeteksi hambatan."
+            );
+
+        }
+
+        catch (error) {
+
+            console.error(error);
+
+            voiceEnabled = false;
+
+            voiceBtn.innerText =
+                "AKTIFKAN SUARA";
+
+            statusText.innerText =
+                "Gagal mengaktifkan suara.";
+
+        }
+
+    }
+
+    else {
+
+        voiceEnabled = false;
+
+        voiceBtn.innerText =
+            "AKTIFKAN SUARA";
+
+        if (currentSource) {
+
+            try {
+
+                currentSource.stop();
+
+            } catch (error) {}
+
+            currentSource = null;
+
+        }
+
+        audioPlaying = false;
+
+        statusText.innerText =
+            "Suara berhasil dimatikan.";
+
+    }
+
+}
+
+
+// ==========================================
+// 11. FILTER OBJEK HAMBATAN
+// ==========================================
+
+function announceNearest(
+    detections,
+    imageWidth,
+    imageHeight
+) {
+
+    if (!voiceEnabled || audioPlaying) {
+        return;
+    }
+
+    if (
+        !imageWidth ||
+        !imageHeight ||
+        !detections.length
+    ) {
+
+        return;
+
+    }
+
+    const imageArea =
+        imageWidth * imageHeight;
+
+    // Memilih hanya objek yang masuk
+    // kategori hambatan.
+
+    const obstacles = detections.filter(item => {
+
+        // ----------------------------------
+        // A. FILTER KELAS OBJEK
+        // ----------------------------------
+
+        if (
+            !OBSTACLE_CLASSES.has(item.class_name)
+        ) {
+
+            return false;
+
+        }
+
+        // ----------------------------------
+        // B. FILTER VALIDITAS JARAK
+        // ----------------------------------
+
+        if (
+            !Number.isFinite(item.distance) ||
+            item.distance <= 0
+        ) {
+
+            return false;
+
+        }
+
+        // ----------------------------------
+        // C. FILTER UKURAN OBJEK
+        // ----------------------------------
+
+        if (
+            !Array.isArray(item.bbox) ||
+            item.bbox.length !== 4
+        ) {
+
+            return false;
+
+        }
+
+        const [x1, y1, x2, y2] = item.bbox;
+
+        const boxWidth =
+            Math.max(0, x2 - x1);
+
+        const boxHeight =
+            Math.max(0, y2 - y1);
+
+        const boxArea =
+            boxWidth * boxHeight;
+
+        const areaRatio =
+            boxArea / imageArea;
+
+        // Objek yang terlalu kecil
+        // tidak menghasilkan peringatan.
+
+        if (
+            areaRatio < MIN_OBSTACLE_AREA_RATIO
+        ) {
+
+            return false;
+
+        }
+
+        // ----------------------------------
+        // D. FILTER JARAK
+        // ----------------------------------
+
+        if (
+            item.distance > ALERT_DISTANCE_M
+        ) {
+
+            return false;
+
+        }
+
+        return true;
+
+    });
+
+    // Tidak ada objek hambatan
+    // yang memenuhi kriteria.
+
+    if (obstacles.length === 0) {
+
+        return;
+
+    }
+
+    // ----------------------------------
+    // E. MEMILIH HAMBATAN TERDEKAT
+    // ----------------------------------
+
+    const nearest = obstacles.reduce(
+        (a, b) =>
+            a.distance < b.distance ? a : b
+    );
+
+    // ----------------------------------
+    // F. MENGATUR PENGULANGAN SUARA
+    // ----------------------------------
+
+    const voiceKey =
+        nearest.class_name;
+
+    const now = Date.now();
+
+    if (
+        voiceKey === lastSpokenKey &&
+        now - lastSpokenTime < VOICE_COOLDOWN_MS
+    ) {
+
+        return;
+
+    }
+
+    if (audioPlaying) {
+
+        return;
+
+    }
+
+    lastSpokenKey = voiceKey;
+
+    lastSpokenTime = now;
+
+    // ----------------------------------
+    // G. MEMBUAT PESAN PERINGATAN
+    // ----------------------------------
+
+    const obstacleName =
+        OBSTACLE_LABELS[nearest.class_name] ||
+        nearest.name;
+
+    const message =
+        `Awas, terdapat ${obstacleName} di depan. ` +
+        `Perkiraan jarak ${nearest.distance.toFixed(1)} meter.`;
+
+    console.log(
+        "Peringatan hambatan:",
+        message
+    );
+
+    speakIndonesian(message);
+
+}
+
+
+// ==========================================
+// 12. MENGHENTIKAN SISTEM
+// ==========================================
+
+function stopCamera() {
+
+    running = false;
+
+    // Menghentikan permintaan API yang aktif.
+
+    if (activeController) {
+
+        activeController.abort();
+
+        activeController = null;
+
+    }
+
+    // Menghentikan kamera HP.
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(
+            track => track.stop()
+        );
+
+        cameraStream = null;
+
+    }
+
+    // Menghentikan audio.
+
+    if (currentSource) {
+
+        try {
+
+            currentSource.stop();
+
+        } catch (error) {}
+
+        currentSource = null;
+
+    }
+
+    audioPlaying = false;
+
+    // Mengembalikan tampilan kamera.
+
+    video.srcObject = null;
+
+    video.hidden = true;
+
+    overlay.hidden = true;
+
+    placeholder.hidden = false;
+
+    ctx.clearRect(
+        0,
+        0,
+        overlay.width,
+        overlay.height
+    );
+
+    // Mengembalikan tombol.
+
+    startBtn.disabled = false;
+
+    stopBtn.disabled = true;
+
+    statusText.innerText =
+        "Sistem berhasil dihentikan.";
+
+    objectCount.innerText = "0";
+
+    processingTime.innerText = "-";
+
+    resultsContainer.innerHTML = `
+        <div class="empty-result">
+            Belum ada objek yang dianalisis.
+        </div>
+    `;
+
+    lastSpokenKey = null;
+
+    lastSpokenTime = 0;
+
+}
+
+</script>
+
+</body>
+
+</html>
